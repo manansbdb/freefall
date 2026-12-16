@@ -8,6 +8,8 @@
   openai-compatible:<model> a local or self-hosted server; the key is optional
   deepseek:asr            DeepSeek /v1/tools/asr (one model, up to 120 s per request;
                           only when DeepSeek is the model, see cli.serve_notes)
+  xai:<model>             xAI speech-to-text, POST /v1/stt (default grok-voice-transcribe-2.0).
+                          Used when the planner is xAI so voice does not go to OpenAI.
   parakeet:v3, canary:180m-flash, whisper:small, whisper:turbo
                           a speech model on this computer, no key (audio/local_speech.py)
   fake:<text>             returns fixed text (tests)
@@ -79,7 +81,14 @@ def language_name(code: str | None) -> str:
     return LANGUAGES.get(base, base)
 
 
-VENDOR_LABELS = {"openai": "OpenAI", "groq": "Groq", "deepseek": "DeepSeek", "gemini": "Gemini"}
+VENDOR_LABELS = {
+    "openai": "OpenAI",
+    "groq": "Groq",
+    "deepseek": "DeepSeek",
+    "gemini": "Gemini",
+    "xai": "xAI",
+    "grok": "xAI",
+}
 
 
 class MissingSTTKey(RuntimeError):
@@ -306,6 +315,52 @@ def pcm_seconds(pcm: bytes, rate: int) -> float:
     return len(pcm) / (2 * rate) if rate > 0 else 0.0
 
 
+XAI_STT_MODEL = "grok-voice-transcribe-2.0"
+
+
+class XAITranscription:
+    """xAI speech-to-text: POST {base}/stt with a WAV file.
+
+    Not the OpenAI /audio/transcriptions shape. The default model is
+    grok-voice-transcribe-2.0 (xAI's transcription model as of December 2026).
+    Container audio such as WAV is auto-detected; language is optional.
+    """
+
+    def __init__(self, model: str, api_key: str | None, base_url: str, language: str = ""):
+        self.model = model or XAI_STT_MODEL
+        self.vendor = "xai"
+        self.name = f"xai:{self.model}"
+        self._key = api_key
+        self.base_url = base_url.rstrip("/")
+        self.language = normalize_language(language)
+        self.last_ms = 0.0
+        self.last_request: dict[str, str] = {}
+
+    def form(self) -> dict[str, str]:
+        data = {"model": self.model}
+        if self.language:
+            data["language"] = self.language
+        return data
+
+    async def transcribe(self, pcm: bytes, rate: int) -> str:
+        if not self._key:
+            raise MissingSTTKey(self.name)
+        t0 = time.perf_counter()
+        data = self.form()
+        self.last_request = data
+        resp = await client(self.base_url).post(
+            f"{self.base_url}/stt",
+            headers={"authorization": f"Bearer {self._key}"},
+            data=data,
+            files={"file": ("audio.wav", pcm_to_wav(pcm, rate), "audio/wav")},
+            timeout=httpx.Timeout(30.0),
+        )
+        self.last_ms = (time.perf_counter() - t0) * 1000
+        if resp.status_code >= 400:
+            raise RuntimeError(f"STT HTTP {resp.status_code}: {_safe_error_text(resp.content, 200)}")
+        return (resp.json().get("text") or "").strip()
+
+
 class DeepSeekTranscription:
     """The endpoint has no model field and detects the language itself."""
 
@@ -370,6 +425,8 @@ def make_stt(spec: str, config: Config) -> STT:
         return OpenAITranscription(model, config.api_key(vendor), config.base_url(vendor), vendor, language)
     if vendor == "deepseek":
         return DeepSeekTranscription(config.api_key("deepseek"), config.base_url("deepseek"))
+    if vendor in {"xai", "grok"}:
+        return XAITranscription(model, config.api_key("xai"), config.base_url("xai"), language)
     if is_local(spec):
         return LocalTranscription(spec, normalize_language(language))
     if vendor == "gemini":

@@ -22,6 +22,7 @@ DEFAULT_PING_MODELS = {
     "gemini": "gemini:gemini-3.1-flash-lite",
     "openrouter": "openrouter:google/gemini-3.1-flash-lite",
     "deepseek": "deepseek:deepseek-flash",
+    "xai": "xai:grok-4.7",
 }
 
 
@@ -56,6 +57,9 @@ def _config_from_args(args) -> Config:
     if getattr(args, "exclude_app", None):
         cfg.exclude_bundle_ids = list(cfg.exclude_bundle_ids) + list(args.exclude_app)
     _apply_key_envs(cfg, getattr(args, "key_env", None))
+    # Stash the notes so `serve` can print them. Aligning here covers `run`
+    # and `doctor` too, which never call serve_notes.
+    cfg.xai_align_notes = align_xai_companions(cfg)  # type: ignore[attr-defined]
     return cfg
 
 
@@ -94,6 +98,7 @@ def _key_vendor(spec: str) -> str | None:
         "openai-responses": "openai",
         "openai-realtime": "openai",
         "realtime": "openai",
+        "grok": "xai",
     }.get(vendor, vendor)
 
 
@@ -270,6 +275,7 @@ KEY_ENV_FOR = {
     "gemini": "GEMINI_API_KEY",
     "openrouter": "OPENROUTER_API_KEY",
     "deepseek": "DEEPSEEK_API_KEY",
+    "xai": "XAI_API_KEY",
     "vercel": "AI_GATEWAY_API_KEY",
 }
 
@@ -283,6 +289,8 @@ APP_PROVIDERS = {
     "anthropic": "anthropic",
     "gemini": "gemini",
     "deepseek": "deepseek",
+    "xai": "xai",
+    "grok": "xai",
     "vercel": "vercel",
     "vercel ai gateway": "vercel",
     "local": "ollama",
@@ -454,9 +462,12 @@ def doctor_notes(cfg: Config) -> list[str]:
     """Things that work but could be better. Not problems."""
     notes = []
     if not _vendor_has_key(cfg, cfg.decider):
+        vendor = _key_vendor(cfg.decider) or "openai"
+        env = KEY_ENV_FOR.get(vendor, f"a {vendor} key")
+        smarter = "set OPENAI_API_KEY for a smarter one." if vendor == "openai" else f"set {env} for a smarter one."
         notes.append(
             f"The safety checker {cfg.decider} has no key, so Freefall uses the offline 'local' checker. "
-            "That works; set OPENAI_API_KEY for a smarter one."
+            f"That works; {smarter}"
         )
     return notes
 
@@ -1185,15 +1196,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     r = sub.add_parser("run", help="run the agent loop")
     common(r)
-    r.add_argument("--provider", help="vendor:model, e.g. openrouter:google/gemini-3.1-flash-lite")
-    r.add_argument("--decider", help="local | openai:gpt-6-luna | structured:<provider> | jev")
+    r.add_argument("--provider", help="vendor:model, e.g. xai:grok-4.7 or openrouter:google/gemini-3.1-flash-lite")
+    r.add_argument(
+        "--decider",
+        help="local | openai:gpt-6-luna | structured:<provider> | jev. "
+        "With an xAI planner the stock OpenAI checker becomes structured:xai:<model>",
+    )
     r.add_argument("--text", help="task text")
     r.add_argument("--voice", action="store_true", help="listen on the microphone")
     r.add_argument("--voice-file", help="use a 16-bit WAV file as the microphone")
     r.add_argument(
         "--stt",
-        help="speech-to-text spec, e.g. openai:gpt-4o-mini-transcribe, deepseek:asr, or parakeet:v3 or "
-        "whisper-local to keep the audio on this Mac (setup: the README section Voice that stays on your Mac)",
+        help="speech-to-text spec, e.g. openai:gpt-4o-mini-transcribe, xai:grok-voice-transcribe-2.0, "
+        "deepseek:asr, or parakeet:v3 or whisper-local to keep the audio on this Mac "
+        "(setup: the README section Voice that stays on your Mac). "
+        "With an xAI planner the stock OpenAI spec becomes xAI speech-to-text",
     )
     r.add_argument("--stt-language", metavar="CODE", help=STT_LANGUAGE_HELP)
     mode = r.add_mutually_exclusive_group()
@@ -1399,9 +1416,47 @@ def _notes_json(args, cfg, store) -> int:
     return 0 if out["ok"] else 1
 
 
+# Stock safety checker and speech-to-text. Must match Config's defaults.
+# When the planner is xAI these would call OpenAI even if the user never
+# asked for it; align_xai_companions points them at Grok instead. An explicit
+# other value (local, whisper-local, parakeet, a non-default decider) is kept.
+STOCK_OPENAI_DECIDER = "openai:gpt-6-luna"
+STOCK_OPENAI_STT = "openai:gpt-4o-mini-transcribe"
+
+
+def align_xai_companions(cfg: Config) -> list[str]:
+    """Use Grok for the safety checker and xAI speech-to-text when the planner is xAI.
+
+    Idempotent: a second call sees the specs it already wrote and changes nothing.
+    Does not read or require OPENAI_API_KEY. Returns plain notes; the caller prints them.
+    """
+    from .audio.stt import XAI_STT_MODEL
+    from .providers.xai import DEFAULT_MODEL
+
+    vendor, model = split_spec(cfg.provider)
+    if vendor not in {"xai", "grok"}:
+        return []
+    model = model or DEFAULT_MODEL
+    notes = []
+    if cfg.decider == STOCK_OPENAI_DECIDER:
+        cfg.decider = f"structured:xai:{model}"
+        notes.append(f"safety checker uses Grok ({cfg.decider}); the planner is xAI, so this does not call OpenAI")
+    if cfg.stt == STOCK_OPENAI_STT:
+        cfg.stt = f"xai:{XAI_STT_MODEL}"
+        notes.append(f"speech-to-text uses xAI ({cfg.stt}); the planner is xAI, so this does not call OpenAI")
+    return notes
+
+
 def serve_notes(cfg: Config) -> list[str]:
     """Adjust cfg for an unattended brain and say what changed, in plain words."""
     notes = []
+    # `_config_from_args` already aligned and stashed the notes. A Config built
+    # by a test (or anything else) has not, so align here.
+    cached = getattr(cfg, "xai_align_notes", None)
+    if cached is None:
+        notes.extend(align_xai_companions(cfg))
+    else:
+        notes.extend(cached)
     if not _vendor_has_key(cfg, cfg.decider):
         notes.append(f"safety checker {cfg.decider} has no key, using the offline 'local' checker")
         cfg.decider = "local"

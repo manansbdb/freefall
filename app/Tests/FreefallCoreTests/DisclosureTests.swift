@@ -84,6 +84,11 @@ import Testing
             == ["OpenRouter", "Google", "OpenAI"])
         #expect(Disclosure.recipients(provider: "Anthropic", liveProvider: nil, openAIKey: false) == ["Anthropic"])
         #expect(Disclosure.recipients(provider: "DeepSeek", model: "deepseek-flash", liveProvider: nil, openAIKey: false) == ["DeepSeek"])
+        // xAI plans, transcribes and checks safety itself. A saved OpenAI key is not a recipient.
+        #expect(Disclosure.recipients(provider: "xAI", model: "grok-4.7", liveProvider: nil, openAIKey: true) == ["xAI"])
+        #expect(Disclosure.recipients(provider: "xAI", model: "grok-4.7", liveProvider: nil, openAIKey: true, voiceLocal: true) == ["xAI"])
+        #expect(Disclosure.company(vendor: "xai") == "xAI")
+        #expect(Disclosure.company(vendor: "grok") == "xAI")
         // Local and Demo models keep frames on the Mac.
         #expect(Disclosure.recipients(provider: "Local", liveProvider: nil, openAIKey: false).isEmpty)
         #expect(Disclosure.recipients(provider: "Demo", liveProvider: nil, openAIKey: true) == ["OpenAI"])

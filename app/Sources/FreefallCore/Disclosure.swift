@@ -14,6 +14,7 @@ public enum Disclosure {
         case "anthropic": return "Anthropic"
         case "gemini", "gemini-live", "gemini-computer-use": return "Google"
         case "deepseek": return "DeepSeek"
+        case "xai", "grok": return "xAI"
         case "dashscope", "qwen", "qwen-omni": return "Alibaba Cloud"
         default: return nil
         }
@@ -58,7 +59,9 @@ public enum Disclosure {
     /// `voiceLocal`: the connected brain reported that speech-to-text runs on
     /// this Mac (`session.created.voice_local`). It refuses Live, so no voice
     /// goes to the Live model's company and it is not named. OpenAI stays
-    /// named with its key saved: the safety check still uses it.
+    /// named with its key saved: the safety check still uses it, except when
+    /// the planner is xAI. Then speech-to-text and the safety check stay on
+    /// xAI, so a saved OpenAI key is not a recipient.
     public static func recipients(provider: String, model: String? = nil, liveProvider: String?, openAIKey: Bool,
                                   localBaseURL: String? = nil, voiceLocal: Bool = false) -> [String] {
         var out: [String] = []
@@ -68,7 +71,7 @@ public enum Disclosure {
         if !voiceLocal, let live = liveProvider, let vendor = live.split(separator: ":").first {
             add(company(vendor: String(vendor)))
         }
-        if openAIKey { add("OpenAI") }
+        if openAIKey && BrainLaunch.usesOpenAIForSafetyAndVoice(provider: provider) { add("OpenAI") }
         return out
     }
 

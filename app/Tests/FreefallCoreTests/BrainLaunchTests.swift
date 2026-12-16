@@ -10,8 +10,10 @@ import Testing
         #expect(BrainLaunch.spec(provider: "Local", model: "llava") == "ollama:llava")
         #expect(BrainLaunch.spec(provider: "Demo", model: "") == "fake:demo")
         #expect(BrainLaunch.spec(provider: "openai", model: "gpt-6-luna") == "openai:gpt-6-luna")
-        #expect(BrainLaunch.keyAccounts == ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
-                                            "DEEPSEEK_API_KEY"])
+        #expect(BrainLaunch.keyAccounts == ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "XAI_API_KEY", "ANTHROPIC_API_KEY",
+                                            "GEMINI_API_KEY", "DEEPSEEK_API_KEY"])
+        #expect(BrainLaunch.spec(provider: "xAI", model: "") == "xai:grok-4.7")
+        #expect(BrainLaunch.spec(provider: "xAI", model: "grok-4.6") == "xai:grok-4.6")
         #expect(BrainLaunch.spec(provider: "DeepSeek", model: "") == "deepseek:deepseek-flash")
         #expect(BrainLaunch.provider(named: "Demo").keyAccount == nil)
     }
@@ -23,6 +25,14 @@ import Testing
             == ["ANTHROPIC_API_KEY", "OPENAI_API_KEY"])
         #expect(BrainLaunch.brainKeyAccounts(provider: "Demo", liveProvider: "gemini-live:x") == ["GEMINI_API_KEY", "OPENAI_API_KEY"])
         #expect(!BrainLaunch.brainKeyAccounts(provider: "OpenAI", liveProvider: "openai:x").contains("OPENROUTER_API_KEY"))
+        // xAI keeps speech-to-text and the safety check on Grok: no OpenAI key
+        // is handed over, unless Live itself is an OpenAI model.
+        #expect(BrainLaunch.brainKeyAccounts(provider: "xAI", liveProvider: "gemini-live:gemini-4-live")
+            == ["XAI_API_KEY", "GEMINI_API_KEY"])
+        #expect(BrainLaunch.brainKeyAccounts(provider: "xAI", liveProvider: "openai-realtime:gpt-realtime")
+            == ["XAI_API_KEY", "OPENAI_API_KEY"])
+        #expect(!BrainLaunch.usesOpenAIForSafetyAndVoice(provider: "xAI"))
+        #expect(BrainLaunch.usesOpenAIForSafetyAndVoice(provider: "OpenRouter"))
     }
 
     @Test func childEnvironmentCarriesKeysAndOnlyTheirNames() {

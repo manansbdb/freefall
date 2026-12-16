@@ -6,492 +6,298 @@
   </picture>
 </h1>
 
-<p align="center">
-  <a href="https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml"><img src="https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14 or later">
-</p>
-
-<p align="center"><b>The #1 open-source alternative to OpenAI Skydive. Talk, it clicks.</b></p>
+<p align="center"><b>Talk, it clicks — with Grok.</b><br>Fale, ele clica — com o Grok.</p>
 
 <p align="center">
-  <img src="assets/freefall-hook-talk-small.gif" alt="Freefall in motion: you say what you want, and the Freefall companion flies to the right spot on screen and does it." width="420">
+  <img src="https://img.shields.io/badge/Grok-xAI%20native-111111?style=for-the-badge&logo=x&logoColor=white" alt="Native xAI Grok provider">
+  <img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License: MIT">
+  <img src="https://img.shields.io/badge/macOS-14%2B-black?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 14 or later">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11 or newer">
+  <img src="https://img.shields.io/badge/build-from%20source-2ea44f?style=for-the-badge" alt="Build from source">
 </p>
-
-Freefall is a voice and screen agent for macOS that works with any model: OpenAI, Anthropic, Google Gemini, OpenRouter or a model running on your own machine. It streams your screen and your voice, starts acting while you are still talking, and hands quick judgments to a fast decision model so the big model only plans.
-
-## Install
-
-macOS 14 or later. Windows and Linux are in preview: a Windows MSI (not signed yet) and a Linux AppImage are on the [releases page](https://github.com/walidboulanouar/freefall/releases).
-
-<p>
-  <a href="https://github.com/walidboulanouar/freefall/releases/latest/download/Freefall-macOS.dmg"><img src="https://img.shields.io/badge/Download-Freefall%20for%20macOS-black?style=for-the-badge&logo=apple" alt="Download Freefall for macOS (DMG)"></a>
-</p>
-
-One line in Terminal (checks the SHA-256 before it installs anything, no sudo):
-
-```bash
-curl -fsSL https://walidboulanouar.github.io/freefall/install.sh | sh
-```
-
-Homebrew:
-
-```bash
-brew install --cask walidboulanouar/freefall/freefall
-```
-
-From source (needs the Command Line Tools, `xcode-select --install`, no Xcode, and Python 3.11+ or [uv](https://docs.astral.sh/uv/)):
-
-```bash
-git clone https://github.com/walidboulanouar/freefall && cd freefall
-make app                      # Python brain in .venv + Freefall.app, one command
-open app/build/Freefall.app
-```
-
-**First open of the DMG.** Freefall is not signed with an Apple Developer ID yet, so macOS blocks the first open:
-
-1. Drag Freefall to Applications and open it once. macOS says it cannot check it.
-2. Open System Settings > Privacy & Security and click **Open Anyway** (on macOS 14 you can instead right-click the app and choose **Open**).
-
-Once is enough. The one-line installer skips this step: it checks the download against the release's `SHA256SUMS` first and only then clears the quarantine flag on Freefall.app.
-
-The app starts its own brain. Onboarding asks for three permissions, lets you pick a model and paste its key (saved in your login Keychain), tells you plainly what it will send and to whom (see [What leaves your computer](#what-leaves-your-computer)), then runs a **dry run**: Freefall plans steps on your real screen and shows where it would act, and clicks nothing. No key yet? Pick **Demo**, a scripted model that needs no key and no network.
-
-To try the same demo from the command line, run `freefall run --provider fake:demo --decider local --text hi`. If the demo's usual click falls outside the screenshot, it uses the center instead.
-
-Terminal only, no app:
-
-```bash
-make demo                     # scripted dry run, no key needed
-make doctor                   # what is missing, and how to fix it, in plain words
-```
-
-To test provider access, run `freefall doctor --ping`. This sends a short text request to each
-supported provider with a key and may incur charges. It uses your configured model for a matching
-text provider and defaults for the others. To test just one model, use
-`freefall doctor --ping --ping-spec gemini:YOUR_MODEL_ID`. A ping that returns no text within
-20 tokens is inconclusive about model access and appears as a failed check.
-
-## How it works
 
 <p align="center">
-  <img src="assets/freefall-feature-how-it-works.png" alt="How Freefall works: the screen stream and voice feed a planner model that writes one command per line, a fast decision model answers quick questions, each line passes a safety gate and goes to the executor on your Mac, and fresh frames flow back. Esc twice stops everything; touching the mouse or keyboard pauses it.">
+  <img src="assets/freefall-readme-hero-light.png" alt="Freefall on a Mac: a spoken request, and the companion moving to the search field." width="720">
 </p>
+
+<p align="center">
+  <a href="https://github.com/walidboulanouar/freefall">Original project</a>
+  ·
+  <a href="#what-it-does">English</a>
+  ·
+  <a href="#o-que-ele-faz">Português</a>
+  ·
+  <a href="#set-up-grok">Grok</a>
+  ·
+  <a href="#support">Support</a>
+</p>
+
+This repository is Matheus Carvalho's fork of [Freefall](https://github.com/walidboulanouar/freefall), the MIT-licensed open-source voice and screen agent for macOS ("talk, it clicks"). The fork adds **xAI Grok as a native provider**: planner, safety checker, and push-to-talk speech-to-text can all run on your `XAI_API_KEY`, with no OpenAI key.
+
+Este repositório é o fork do Matheus Carvalho do [Freefall](https://github.com/walidboulanouar/freefall), o agente de voz e tela para macOS, de código aberto e licença MIT ("fale, ele clica"). O fork adiciona o **Grok da xAI como provedor nativo**: o planejador, o verificador de segurança e a transcrição do push-to-talk podem rodar só com a sua `XAI_API_KEY`, sem chave da OpenAI.
+
+Build this fork from source. The upstream installers and update channel are unchanged and do not ship this Grok integration.
+
+Compile este fork a partir do código. Os instaladores e o canal de atualização do projeto original não foram alterados e não incluem esta integração com o Grok.
+
+## What it does
+
+Freefall is a menu-bar app. You hold the talk shortcut (Control-Space by default), say what you want, and it plans against a live view of the screen. Commands stream out one line at a time (`click`, `type`, `press`, …). Each line passes the same safety gate before anything is injected.
+
+With Grok selected:
+
+- The planner is a vision model on the xAI Responses API (`https://api.x.ai/v1/responses`). The default is **`grok-4.7`**, which accepts text and images. `grok-4.6`, `grok-4.5`, `grok-4.3`, `grok-4.20-0309-reasoning`, and `grok-4.20-0309-non-reasoning` are selectable the same way.
+- The safety checker asks Grok (`structured:xai:<model>`), not OpenAI.
+- Push-to-talk uses xAI speech-to-text (`POST /v1/stt`, model `grok-voice-transcribe-2.0`). On-device speech (`whisper-local`, Parakeet, Canary, Whisper) still wins when you pick it.
+- Dry-run stays the default on the command line. The app still defaults to Background. Drive mode stays off until you allow it. Esc twice still stops everything. Nothing here weakens those guardrails.
+
+<p align="center">
+  <img src="assets/freefall-hook-talk-small.gif" alt="You speak, and the Freefall companion flies to the right spot on screen." width="420">
+</p>
+
+## O que ele faz
+
+O Freefall é um app na barra de menus. Você segura o atalho de fala (Control-Space por padrão), diz o que quer, e ele planeja em cima de uma visão ao vivo da tela. Os comandos saem uma linha por vez (`click`, `type`, `press`, …). Cada linha passa pelo mesmo portão de segurança antes de qualquer clique ou tecla.
+
+Com o Grok selecionado:
+
+- O planejador é um modelo com visão na API Responses da xAI (`https://api.x.ai/v1/responses`). O padrão é **`grok-4.7`**, que aceita texto e imagem. `grok-4.6`, `grok-4.5`, `grok-4.3`, `grok-4.20-0309-reasoning` e `grok-4.20-0309-non-reasoning` podem ser escolhidos do mesmo jeito.
+- O verificador de segurança pergunta ao Grok (`structured:xai:<modelo>`), não à OpenAI.
+- O push-to-talk usa a transcrição da xAI (`POST /v1/stt`, modelo `grok-voice-transcribe-2.0`). A fala no próprio Mac (`whisper-local`, Parakeet, Canary, Whisper) continua valendo quando você a escolhe.
+- No terminal, o padrão continua sendo o dry-run (não injeta nada). No app, o padrão continua sendo Background. O modo Drive continua desligado até você permitir. Esc duas vezes continua parando tudo. Nada aqui afrouxa essas proteções.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    S[Screen stream<br/>change-gated, timestamped] --> P
-    V[Voice<br/>partial transcripts] --> D
-    D{Decision model<br/>for me? done? risky?} --> P
-    P[Planner model<br/>one command per line] -->|each line as it is written| G
+    S[Screen stream<br/>change-gated JPEG] --> P
+    V[Push to talk] --> STT[Speech to text<br/>xAI STT or on-device]
+    STT --> D{Safety and intent<br/>Grok when the planner is xAI}
+    D --> P[Planner<br/>xAI Responses · grok-4.7]
+    P -->|one command per line| G[Safety gate<br/>rules, risk, confirmation]
     D --> G
-    G[Safety gate<br/>rules, risk, confirmation] --> E[Executor<br/>mouse and keyboard]
+    G --> E[Executor on this Mac<br/>mouse and keyboard]
     E --> M[Your Mac]
     M -->|fresh frames| S
-    U[You: Esc twice,<br/>mouse or keyboard] -.->|stop or pause| E
+    U[You: Esc twice<br/>mouse or keyboard] -.->|stop or pause| E
 ```
 
-## Features
+The brain is Python (`src/freefall`). The macOS app is Swift (`app/`). Keys stay in the login Keychain and are passed only as environment variables of the brain process the app starts. There is no telemetry.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/freefall-readme-hero-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/freefall-readme-hero-light.png">
-    <img src="assets/freefall-readme-hero-light.png" alt="Talk, it clicks. A spoken request, &quot;Find Jev in Directory&quot;, and the Freefall cursor moving to the search field of a contacts app on a Mac.">
-  </picture>
-</p>
+O cérebro é Python (`src/freefall`). O app de macOS é Swift (`app/`). As chaves ficam na Keychain de login e só entram como variáveis de ambiente do processo do cérebro que o app inicia. Não há telemetria.
 
-- **Native macOS app.** A menu-bar app with push to talk (hold the talk shortcut, ⌃Space by default), an on-screen companion that shows where it is about to act, and four input modes: Dry-run, Background (works inside another app while your pointer stays put), Drive, and Guide (explains, points and draws, never acts). See [The macOS app](#the-macos-app).
-- **Spoken replies, off by default.** Answers are written on screen. Turn on Speak replies (Settings > Voice) and every reply is spoken as it arrives, on your Mac with no key and no network. An OpenAI voice is optional. The talk shortcut (⌃Space by default) or Esc stops it at once.
-- **Any model.** One `vendor:model` string picks the planner: OpenAI, Anthropic, Gemini, OpenRouter, Ollama, LM Studio, vLLM or any OpenAI-compatible server. Or your ChatGPT plan, with no API key, through the Codex CLI you already signed in with. No vendor SDKs; every adapter is a thin HTTP client.
-- **Continuous screen.** ScreenCaptureKit capture that only sends changed frames, downscaled and timestamped. Retina and multi-display aware. Hide any app from capture with `--exclude-app <bundle id>`.
-- **Voice in.** Live microphone or a WAV file. Partial transcripts are checked while you speak, and the agent starts as soon as the request is complete.
-- **Voice that stays on your Mac.** `--stt whisper-local` (Settings > Voice > "Voice stays on this Mac") turns speech into text on a local Whisper server on 127.0.0.1; other hosts, redirects and proxies are refused. See [Voice that stays on your Mac](#voice-that-stays-on-your-mac).
-- **Speak your language.** `--stt-language es` (or fr, de, pt-BR, ar, hi, zh, ja, ko, ru ...) goes to speech-to-text and tells the planner how to read you; commands stay English.
-- **Instant commands, no model.** "Scroll down", "next tab", "zoom in", "press cmd+t", "click", "type hello", "open Safari", and "again" or "a little more" after a scroll run in about a millisecond with no model call and no key, through the same safety gate and mode as everything else. Anything else goes to the model. See [Command grammar](#command-grammar).
-- **Commands run as they stream.** The planner writes one command per line (`click`, `type`, `press`, `drag`, `scroll`, ...) and each line runs the moment it is complete.
-- **Fast decision model.** Bounded questions (is this speech for me, is the step done, is this action risky, is the plan stale) go to a typed decision backend: OpenAI Decisions, structured output from any provider, TypeSafe, or an offline heuristic.
-- **Realtime and computer-use models.** OpenAI Realtime, Gemini Live and Gemini Computer Use are supported providers.
-- **Live mode (preview).** An always-on voice and screen session: one realtime model hears you, watches the screen and acts through tools while you talk. See [Live mode](#live-mode-preview).
-- **Six clocks.** Every action logs observation, transport, inference, dispatch, app response and feedback time to local JSONL. `freefall replay` prints the table; `freefall bench` measures capture and provider latency.
-- **MCP server.** `freefall mcp` lets other agents (Claude Code, Codex, Cursor) watch the screen, start tasks and send commands through the same safety gate. See [Use it from other agents](#use-it-from-other-agents-mcp).
-- **Brain server.** `freefall serve` runs the planner, decision model, safety gate and task list behind a local WebSocket. The macOS app streams frames and audio to it.
-- **Out of your way.** The app acts in Background mode by default and asks only before sending, deleting, paying or entering a password. Esc twice stops everything. The command line stays dry-run unless you pass `--live`. See [Safety](#safety).
+## Install
 
-## Command line
+macOS 14 or later, the Command Line Tools (`xcode-select --install`, Xcode itself is not required), and Python 3.11+ or [uv](https://docs.astral.sh/uv/).
 
-`make app` (or `make brain-only` to skip the app) puts the `freefall` command in `.venv`. To install by hand instead:
+**Build from source.** That is the supported way to run this fork, because the Grok provider lives in this tree and not in the upstream release channel.
+
+```bash
+git clone https://github.com/manansbdb/freefall && cd freefall
+make app                      # Python brain in .venv + Freefall.app
+open app/build/Freefall.app
+```
+
+Terminal only:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"            # add ,voice for the microphone: ".[dev,voice]"
+pip install -e ".[dev]"       # add ,voice for the microphone
+make doctor
 ```
 
-Grant Screen Recording, Accessibility and Input Monitoring to the terminal you run it from, then check your setup. `doctor` shows permissions, which API keys it can see (names only, never values), the selected model and whether its key is available (here, and in the app), and which models answer, then lists what to fix in plain words, with the exact System Settings page to open:
+The first open of an ad-hoc build is blocked by macOS until you allow it in System Settings > Privacy & Security (**Open Anyway**), or right-click the app and choose **Open**. Onboarding asks for Screen Recording, Accessibility, and Microphone, then runs a dry run: it plans on your real screen and clicks nothing.
+
+## Instalação
+
+macOS 14 ou mais novo, as Command Line Tools (`xcode-select --install`; o Xcode em si não é necessário) e Python 3.11+ ou [uv](https://docs.astral.sh/uv/).
+
+**Compile a partir do código.** É o caminho certo para este fork: o provedor Grok está nesta árvore, e não no canal de release do projeto original.
 
 ```bash
+git clone https://github.com/manansbdb/freefall && cd freefall
+make app                      # cérebro Python em .venv + Freefall.app
+open app/build/Freefall.app
+```
+
+Só o terminal:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"       # acrescente ,voice para o microfone
+make doctor
+```
+
+O macOS bloqueia a primeira abertura de um build ad-hoc até você permitir em Ajustes do Sistema > Privacidade e Segurança (**Abrir Mesmo Assim**), ou clicar com o botão direito no app e escolher **Abrir**. A introdução pede Gravação de Tela, Acessibilidade e Microfone, e então faz um dry-run: planeja na sua tela de verdade e não clica em nada.
+
+## Set up Grok
+
+1. Create a key at [console.x.ai](https://console.x.ai). It is billed by xAI; this project does not proxy it and does not add a key of its own.
+2. In the app: Settings > Models > **xAI**, paste the key. It is stored in the login Keychain under the account `XAI_API_KEY`, same pattern as the other providers. The default model is `grok-4.7`. Change the model field to any vision-capable id your key can call.
+3. On the command line:
+
+```bash
+export XAI_API_KEY="..."      # never commit this
 freefall doctor
+freefall run --dry-run --text "open the Downloads folder" --provider xai:grok-4.7
 ```
 
-Dry run on your real screen. It prints the commands and the OS events they would cause, and injects nothing:
+You do not need `OPENAI_API_KEY`. When the provider is `xai:` or `grok:` and you did not set another checker or speech engine, the brain uses:
 
-```bash
-export OPENROUTER_API_KEY=...       # and OPENAI_API_KEY for the decision model
-freefall run --dry-run --text "search for Jev in the browser" \
-  --provider openrouter:anthropic/claude-haiku-5.5 --decider openai:gpt-6-luna
-```
-
-When the dry run looks right, go live. Freefall asks you to confirm first. Press **Esc twice** within one second to stop everything; touching the mouse or keyboard pauses the agent.
-
-```bash
-freefall run --live --text "search for Jev in the browser" \
-  --provider openrouter:anthropic/claude-haiku-5.5 --decider openai:gpt-6-luna
-```
-
-Talk instead of typing:
-
-```bash
-freefall run --voice --provider gemini:gemini-3.1-flash-lite           # microphone
-freefall run --voice-file hello.wav --provider gemini:gemini-3.1-flash-lite
-freefall run --voice-file hola.wav --stt whisper-local --stt-language es   # voice stays on this Mac (below)
-freefall replay runs/                                                  # timing table of the last run
-```
-
-### Voice that stays on your Mac
-
-`--stt whisper-local` (in the app: Settings > Voice > "Voice stays on this Mac") turns speech into text on a Whisper server on this Mac. Freefall sends the audio only to a literal loopback address (127.0.0.1 or ::1), never follows a redirect, ignores proxy settings for this call and sends no key. Live mode is refused while it is on, because Live streams the microphone to its model. The text of your request still goes to the model you picked. No model is bundled; install the server once (tested with whisper.cpp v1.9.5, commit `d1be6fde11ac6e0407606b4e42fe72d34add8037`):
-
-```bash
-git clone --depth 1 --branch v1.9.5 https://github.com/ggml-org/whisper.cpp
-cmake -S whisper.cpp -B whisper.cpp/build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_SERVER=ON -DWHISPER_SDL2=OFF -DWHISPER_CURL=OFF
-cmake --build whisper.cpp/build -j 8 --target whisper-server
-curl -L --fail -o whisper.cpp/models/ggml-base.bin \
-  https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin
-shasum -a 256 whisper.cpp/models/ggml-base.bin   # 60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe
-whisper.cpp/build/bin/whisper-server --host 127.0.0.1 --port 8178 \
-  --inference-path /v1/audio/transcriptions -l auto -m whisper.cpp/models/ggml-base.bin
-freefall doctor --stt whisper-local --stt-language es   # does the local server answer?
-```
-
-Use a multilingual model (not `.en`) for other languages, and `-l auto` (the server's own default is English). Another port: `FREEFALL_WHISPER_LOCAL_BASE_URL=http://127.0.0.1:PORT/v1`. `--stt-language` takes an ISO 639-1 code (`es`, `fr`, `de`, `pt-BR`, `ar`, `hi`, `zh`, `ja`, `ko`, `ru` ...).
-
-Per-app notes are instructions the model follows in one app only. They are sent with a request only while that app is the target app or in front, never for other apps, and they never turn confirmations off. Up to 10 apps, 5 notes each; stored in `~/.freefall/app-notes.json`. In the app: Settings > Privacy > Notes for one app, which lists the apps that are running under the names your Mac gives them (so on a French Mac, Mail is Courrier). Set `app_notes = false` in the config to never send them:
-
-```bash
-freefall notes add Mail "Sign emails with 'Best, Sam'"
-freefall notes                                                         # list them
-freefall notes remove Mail                                             # or: freefall notes clear
-```
-
-## Live mode (preview)
-
-Live mode keeps one realtime multimodal model connected: it hears you continuously, sees the screen as it changes (about one frame per second while you talk, fewer when idle) and acts through tool calls while you are still speaking. It is separate from the `--live` flag, which only turns off dry-run.
-
-- **Tools.** `act` runs command lines, `find` resolves a described target from the target app's accessibility tree first and falls back to a grounding model, `check` asks the decision model whether something is done, `say` shows text in the speech bubble, and `task` hands longer multi-step work to the regular planner.
-- **Same safety.** Every action goes through the same gate as the rest of Freefall: confirmation for sends, deletes, payments and credentials, the Dry-run, Background and Drive modes, and Esc twice. Raw coordinates are only accepted near something `find` returned.
-- **Privacy.** Live streams your voice and the whole screen to the Live model while it is on. In Private mode only the app you pick is captured and read: accessibility lookups read that app only and anything outside its windows is masked out of the frames. Password field values are never read in either mode.
-- **Providers.** `live_provider` in `freefall.toml`: `gemini-live:<model>` (default) or `openai-realtime:<model>`. `qwen:<model>` (Qwen Omni realtime) is experimental and untested: the CLI can use it, the app never offers it. `fake:fixture` runs offline for tests.
-
-Turn it on with **Live** in the app's popover, or headless with `app/build/freefall-client connect --target-app FixtureApp --mode background --live`. `freefall bench live` compares Live mode with the planner loop on `FixtureApp`. It reports the runs, success rate, and median and p95 latencies. For the first action it also splits the time into capture to model response, model response to input posted, and posted to result back. Add `--clients headless,overlay` to run the same requests with the companion overlay the app shows. Every run, failures included, goes to `results.json`.
-
-Live mode is a preview. Results with real models are still being measured, and the OpenAI Realtime backend has not been run against the live API yet.
-
-## The macOS app
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/freefall-app-popover-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/freefall-app-popover-light.png">
-    <img src="assets/freefall-app-popover-light.png" alt="The Freefall menu-bar popover: a field to ask Freefall to do something with a Control-Space hint, the Dry-run, Background and Drive mode switch, and a running task, Search for Jev, with its finished steps, a Press Search step waiting 3 seconds, and a Stop button." width="360">
-  </picture>
-  <img src="assets/freefall-app-onboarding-light.png" alt="Freefall onboarding, step 4 of 6: Pick a model, with a provider menu, the model name, a field to paste the key into the Keychain, and a link to use the Demo model instead." width="440">
-</p>
-
-Freefall for Mac is a menu-bar app in `app/` (Swift, macOS 14 or later). It captures the screen, streams it with your voice to the Freefall brain, and runs the brain's commands. Build it with the Command Line Tools; Xcode is not needed.
-
-```bash
-make app                             # .venv brain + app/build/Freefall.app, ad-hoc signed
-make app-debug                       # same with a faster debug build
-```
-
-Every ad-hoc build has a new signature, and macOS ties Screen Recording, Accessibility, Input Monitoring and Microphone to it, so after a rebuild those permissions quietly stop working (System Settings still shows them on, for the old build). If you rebuild often, use `make app-stable`: it creates a self-signed signing identity in its own keychain on the first run (`app/scripts/local-identity.sh`) and signs every later build with it, so the permissions you grant once are kept. The identity stays on your Mac and is not a Developer ID. Switching an existing install from ad-hoc to `make app-stable` needs one last round of granting.
-
-When nothing answers at the brain URL (`ws://127.0.0.1:8765/v1/session` by default), the app starts the brain from this folder's `.venv` (or with `uv run`) using the model you picked, and stops it when you quit. The key you paste in onboarding or Settings is stored in your login Keychain and handed only to that brain process, as its environment: never over the network, never to files or logs. Saving a key or picking another model restarts that brain, so a pasted key works right away. If something is missing, the popover says what to run. The brain's log is `~/Library/Logs/Freefall/brain.log`.
-
-To run the brain yourself (another port, a remote machine, your own keys from the environment), start it first and the app uses it as is, or turn off "Start the brain automatically" in Settings. Keys saved in the app are not sent to a brain you started; export them before `freefall serve`:
-
-```bash
-freefall serve --provider openrouter:anthropic/claude-haiku-5.5 --decider openai:gpt-6-luna
-```
-
-**Talk: hold ⌃Space** (Control and Space) from any app, and let go when you are done. The default is ⌃⇧Space (Control+Shift+Space) on a Mac with more than one keyboard layout, because macOS switches the input source on ⌃Space there. Or type in the popover. The shortcut is shown on the last onboarding screen, under the popover's ask field and in Settings > Shortcuts. Before you have a model key, try an instant command such as "scroll down" from the onboarding dry run.
-
-If short push-to-talk clips are transcribed in the wrong language, add an ISO 639-1 language code (such as `fr` for French or `zh` for Chinese) at the top level of the brain's `~/.config/freefall/config.toml`:
-
-```toml
-stt_language = "fr"
-```
-
-Restart the brain for the change to take effect (quit and reopen the app if it starts the brain for you). For a brain you start yourself, you can also set `FREEFALL_STT_LANGUAGE=fr`. The code goes to speech-to-text (OpenAI, Groq, a compatible server, whisper-local or Gemini) and tells the planner how to read you; Live mode detects the language itself. Leave it unset or empty to keep automatic language detection.
-
-The on-device Canary model uses this setting for English (`en`), French (`fr`), German (`de`) and Spanish (`es`). With `auto` or another language, Canary keeps its usual language preference. On-device Parakeet and Whisper still detect the language themselves.
-
-**Permissions.** Onboarding walks you through each one and opens the right System Settings page.
-
-| Permission | Why |
-|---|---|
-| Screen Recording | frames for the model |
-| Accessibility | pressing buttons, focusing fields and inserting text; posting input; noticing when you touch the mouse or keyboard |
-| Microphone | push to talk, open only while the talk shortcut (⌃Space by default) is held |
-| Input Monitoring | only if macOS refuses the listen-only input tap without it |
-
-If screen capture cannot start, the overlay says why. Check Screen Recording for Freefall under System Settings > Privacy & Security; after granting it, quit and reopen Freefall, since macOS applies the permission only to a new launch. In Private mode, select an app and keep its window visible on the current desktop, then reconnect. Private mode never falls back to sharing your whole display.
-
-**Four modes.** Pick one in the popover.
-
-<p align="center">
-  <img src="assets/freefall-feature-modes.png" alt="Three modes. Dry-run shows what it would do and clicks nothing. Background works inside the target app and your pointer never moves. Drive uses your real mouse and keyboard, and you move to take over. Esc twice stops everything.">
-</p>
-
-| Mode | What it does | Your pointer | When you touch the mouse or keyboard |
-|---|---|---|---|
-| Dry-run | Plans the input and shows the companion at the target. Posts nothing. | untouched | the current command stops |
-| Background (app default) | Acts in the app it is working on through Accessibility (press, focus, insert text), else sends input to that app only. Another app can stay in front. | never moves | nothing: keep working in other apps |
-| Drive | Uses the real mouse and keyboard, like a person. Needs "Allow Drive mode" in Settings. | moves | you take over: the command stops and held keys and buttons are released |
-| Guide | Answers "how do I...?" out loud, then flies the companion to the right spot with a label and can circle, highlight or draw an arrow. Never clicks or types: the app refuses every acting command in this mode. | never moves | nothing: you are meant to follow along |
-
-In Drive and Dry-run, moving the mouse or typing can interrupt a request while the model is still planning. Use the confirmation prompt normally when Freefall asks for approval.
-
-In every mode, **Esc twice** within one second stops everything. Actions that need your confirmation show a countdown pill with Cancel and Now:
-
-<p align="center">
-  <img src="assets/freefall-app-confirm-light.png" alt="A confirmation pill over a Directory window: Press Search in 30 seconds, with Cancel and Now buttons, while the paused Freefall companion waits on the Search button." width="600">
-</p>
-
-The companion shows what Freefall is doing at a glance:
-
-<p align="center">
-  <img src="assets/freefall-app-states-dark.png" alt="The Freefall companion in seven states: Idle follows your cursor, Listening shows rings that follow your voice, Thinking shimmers, Working flies and leaves a trail, Paused is amber and still, Error shakes once with a plain message, Done has landed and verified.">
-</p>
-
-In Background mode, Freefall checks that Cmd+A selected the entire text field before replacing its contents.
-
-Background mode is tested end to end against `FixtureApp`, a small test app in the package: Freefall typed into its search field and pressed Search, the result label read back "Results for Jev" through Accessibility, and the frontmost app stayed the same.
-
-For scripts and CI there is a headless client with the same stack and no UI:
-
-```bash
-app/build/freefall-client doctor           # permissions, displays, keyboard layout
-app/build/freefall-client connect --brain ws://127.0.0.1:8765 --mode background --target-app FixtureApp
-```
-
-Swift tests run offline (no capture, no microphone, no posted input; one test starts the brain from `.venv` on a free local port when it exists):
-
-```bash
-cd app && ./scripts/test.sh                # use this rather than plain `swift test` with only the Command Line Tools
-```
-
-## Use it from other agents (MCP)
-
-`freefall mcp` serves MCP over stdio. For HTTP, set `FREEFALL_MCP_TOKEN` to a random secret generated with `openssl rand -hex 32`, start `freefall mcp --http 127.0.0.1:8766`, and send `Authorization: Bearer <token>` on every request to `http://127.0.0.1:8766/mcp`. Put your provider keys in the environment the server starts in. If a client cannot find `freefall`, use the full path from `command -v freefall`.
-
-Claude Code:
-
-```bash
-claude mcp add freefall -- freefall mcp
-```
-
-Codex (`~/.codex/config.toml`):
-
-```toml
-[mcp_servers.freefall]
-command = "freefall"
-args = ["mcp"]
-```
-
-Cursor (`.cursor/mcp.json`):
-
-```json
-{ "mcpServers": { "freefall": { "command": "freefall", "args": ["mcp"] } } }
-```
-
-Tools:
-
-| Tool | What it does |
-|---|---|
-| `freefall_observe` | Latest screen frame plus label, mode and tasks |
-| `freefall_run_task` | Start a task (`text`, `mode`, optional `provider` and `decider`); returns a task id |
-| `freefall_task_status`, `freefall_tasks` | Follow one task or list them |
-| `freefall_act` | Send command lines, validated and passed through the safety gate |
-| `freefall_decide` | Ask the decision model typed questions about the current frame |
-| `freefall_point` | Hand one mouse step (`Click the "Apply" button`) to the optional pointer lane |
-| `freefall_stop` | Stop the planner and cancel pending commands |
-| `freefall_set_mode` | Switch between `dry-run`, `background`, `drive` and `guide` while idle |
-
-Run `freefall serve` with the app connected and the MCP server drives the app through the same brain. With no app connected, it captures the screen itself and runs in dry-run only.
-
-## Use any model
-
-| Provider string | Uses |
-|---|---|
-| `openai:<model>` | OpenAI Responses API, streamed |
-| `openai-realtime:<model>` | OpenAI Realtime over WebSocket |
-| `anthropic:<model>` | Anthropic Messages API, streamed |
-| `gemini:<model>` | Google Gemini, streamed |
-| `gemini-live:<model>` | Gemini Live API (audio and frames in) |
-| `gemini-computer-use:<model>` | Gemini Computer Use, actions converted to commands |
-| `openrouter:<model id>` | any model on OpenRouter, e.g. `openrouter:anthropic/claude-haiku-5.5` |
-| `deepseek:<model>` | DeepSeek Chat Completions, streamed with thinking off, e.g. `deepseek:deepseek-flash` (`deepseek-v4-pro` cannot read images) |
-| `ollama:<model>`, `lmstudio:<model>`, `vllm:<model>`, `openai-compatible:<model>` | local or self-hosted servers |
-| `chatgpt:` or `chatgpt:<model>` | your ChatGPT plan, no API key: runs the Codex CLI you installed and signed in with (`codex login`), locked down (no shell, apps, web search or MCP servers, read-only, ephemeral) to one tool that returns command lines. In the app: Settings > Models > Use my ChatGPT plan |
-
-Decision models (`--decider`): `openai:gpt-6-luna` (OpenAI Decisions API), `structured:<provider string>` (JSON answers from any provider above), `jev` (TypeSafe), `jev:openrouter:typesafe/jev-1.14` (Jev through OpenRouter's Decisions API, same OpenRouter key as the planner), `local` (offline heuristics, used when no key is set).
-
-With `run --voice`, Freefall keeps listening if speech-to-text fails or the decision model cannot tell whether you were addressing it. While waiting for the first request, it reports each kind of failure once and points you to `--stt` or `--decider`.
-
-With `run --voice-file`, the decision model checks whether you were addressing Freefall. If the model gives no answer, Freefall skips that utterance and keeps listening. When the file ends without an accepted request, the command exits with code 3 if transcription or a decision failed, or code 1 for silence or background speech alone.
-
-Speech-to-text (`--stt`) for push to talk: `openai:gpt-4o-mini-transcribe` by default, `deepseek:asr`, `gemini:<model>`, or on this computer, with no key (table below). `freefall serve` and the app use `deepseek:asr` by themselves when DeepSeek is the model and no OpenAI key is set.
-
-| Model | Download | Notes |
+| Piece | Spec | Where it goes |
 |---|---|---|
-| `parakeet:v3` | 670 MB | recommended, 25 European languages |
-| `canary:180m-flash` | 580 MB | English, French, German or Spanish, selected with `stt_language` or your system preference |
-| `whisper:small` | 250 MB | 99 languages, weaker on single words |
-| `whisper:turbo` | 1.1 GB | 99 languages, slow on Intel Macs |
+| Planner | `xai:grok-4.7` (or the model you set) | `POST https://api.x.ai/v1/responses` |
+| Safety checker | `structured:xai:<same model>` | the same Responses API, JSON answers |
+| Push-to-talk | `xai:grok-voice-transcribe-2.0` | `POST https://api.x.ai/v1/stt` |
 
-In the app, download and pick one in Settings > Voice. From the command line: `freefall speech-model install parakeet:v3`, then `freefall serve --stt parakeet:v3`. The speech engine (ONNX Runtime, about 121 MB) comes with Freefall.dmg; a source install adds it when its Python is 3.12 or 3.13 (`make app`, or `pip install -e '.[local-stt]'`). Nothing installs Python packages later: Settings > Voice only downloads the model. While a model here is in use, your voice stays on this Mac and Live mode stays off. Files come from Hugging Face, pinned to a revision and checked by SHA-256; a copy already downloaded by Handy is reused. After that, transcription is offline. Parakeet and Canary are by NVIDIA (CC BY 4.0), Whisper by OpenAI; the ONNX files are by istupakov and onnx-community.
+Screenshots are sent as `input_image` data URLs (`detail: high`). Reasoning effort defaults to `low` so command lines fit the planner's token budget; Grok 4.7's own default is `high`. Override with `FREEFALL_XAI_REASONING=medium` (also `low`, `high`, `xhigh`). Model ids containing `non-reasoning` are not sent a reasoning field.
 
-To remove a downloaded model, run `freefall speech-model remove <model>`, for example `freefall speech-model remove parakeet:v3`. If Windows says a file is in use, close the program using the model and retry. The command prints `missing` once the model folder is gone.
+Keep voice on the Mac instead of xAI speech:
 
-Keys are read from environment variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, ...) at call time and never written to disk. Use another variable name with `--key-env anthropic=MY_CLAUDE_KEY`. See `.env.example`.
-
-Pointer lane (optional): with `FREEFALL_POINTER=dexter` and `FREEFALL_DEXTER_URL=ws://host:port/ws` pointing at a running Dexter-1 server, the planner can write `point "Click the \"Apply\" button"` and a small pointer model finds the target. The clicks, scrolls and drags it returns go through the same safety gate and modes. It only sees frames of the one app the client targets. On an M1 Pro (MLX) a step takes about 0.95 s; a 4090-class GPU is built for about 0.13 s. `freefall doctor` checks the connection. The instruction text and the app's frames go to that server: for a remote one use `wss://` or an SSH tunnel and set `DEXTER_SERVER_KEY` (server) and `FREEFALL_DEXTER_KEY` (Freefall); `ws://` to another host is refused unless `FREEFALL_DEXTER_ALLOW_CLEARTEXT=1`.
-
-## Why it feels fast
-
-- **Continuous screen, not screenshot turns.** Frames stream in as the screen changes, so the planner always sees a recent picture without waiting for a capture step.
-- **Commands dispatched line by line.** The first click runs while the model is still writing the second line.
-- **Quick judgments on a decision model.** Yes/no and pick-one questions go to a model built for them instead of the planner. On one screenshot, five typed judgments took 736 ms on the OpenAI Decisions API versus 2,619 ms to first text on the Responses API (single run, not a benchmark).
-- **Risk checks overlap with streaming.** Each command is assessed as soon as its line arrives, so safety does not wait for the whole reply.
-
-## Freefall compared
-
-<p align="center">
-  <img src="assets/freefall-feature-compare.png" alt="Freefall compared with the two products in the table below on open source, models, platforms and price. Freefall: MIT, any model, macOS, free apart from your model usage.">
-</p>
-
-| | Freefall | OpenAI Skydive | HeyClicky |
-|---|---|---|---|
-| Open source | Yes, MIT | No | No (an old MIT snapshot exists) |
-| Models | Any: OpenAI, Anthropic, Gemini, OpenRouter, local | OpenAI only | Chosen by the vendor |
-| Platforms | macOS; Windows and Linux in preview | macOS | macOS and Windows |
-| Price | Free, you pay your model usage | ChatGPT Pro, from $100 a month | Free tier, $20 and $100 plans |
-
-Details for other products as of December 2026.
-
-## Command grammar
-
-```
-move X Y            click X Y [left|right|middle] [xN]     double X Y
-drag X1 Y1 X2 Y2    scroll X Y DX DY                        type "text"
-press KEY[+KEY]     hold KEY | release KEY                  wait MS
-hold mouse [left|right|middle] | release mouse
-inspect X Y W H     say "short spoken reply"                done "summary"
-task add "..." | task activate ID | task done ID | note "..."
-point "Click the \"Apply\" button"   (pointer lane, when configured)
-press #N            type #N "text"      focus #N             (accessibility element N)
-open "Safari"       open "Downloads"                        (open an app or a folder)
-point X Y ["label"] | point #N ["label"]                     (Guide mode: show, never act)
-circle X Y R        arrow X1 Y1 X2 Y2   highlight X Y W H    clear   (ink on the overlay)
+```bash
+freefall run --dry-run --voice --provider xai:grok-4.7 --stt parakeet:v3
+# or a Whisper server on 127.0.0.1 only:
+freefall run --dry-run --voice --provider xai:grok-4.7 --stt whisper-local --stt-language pt-BR
 ```
 
-**Instant commands.** These requests skip the model: the brain matches them first and sends the lines above through the same safety gate and mode.
+An explicit `--decider local` (or any checker that is not the stock OpenAI one) is left as you set it. The offline checker is also what runs when `XAI_API_KEY` is missing: the brain does not quietly call OpenAI instead.
 
-| Say or type | Runs |
-|---|---|
-| scroll up / down [N], scroll down a bit | `scroll` at the pointer (push to talk) or the screen centre |
-| next tab, previous tab | `press control+tab`, `press control+shift+tab` |
-| zoom in, zoom out | `press cmd+=`, `press cmd+-` |
-| press cmd+t, press return | `press ...` |
-| click, double click, right click | at the pointer when you release the talk shortcut (⌃Space by default) |
-| type hello, type "see you at 5, ok" | `type "..."` (quote text that reads like a task) |
-| open Safari, open the Downloads folder | `open "..."`: Background opens without taking focus, Drive brings it forward, Dry-run only checks the name |
-| again, a little more | repeats the last scroll (or half of it) within 15 seconds |
+xAI's Responses API retains new responses for 30 days and then deletes them (their documentation, December 2026). Frames and transcripts you send are subject to that policy. There is still no telemetry from Freefall itself.
 
-Coordinates are screenshot pixels; the executor maps them to screen points. When the app limits itself to one target app, each turn also lists that app's accessibility elements as `#N`, and the model can act on an element by its number instead of guessing pixels. The app checks the element again right before acting and refuses if it changed.
+Other providers (OpenAI, Anthropic, Gemini, OpenRouter, DeepSeek, Ollama, a ChatGPT plan through the Codex CLI) work as in the original project. `grok:` is an alias of `xai:`.
 
-For models that use a 0–1000 grid, Guide scales each point of a pen or marker stroke to the screenshot. It clips the bounds of boxes, highlights, ellipses and eraser marks to the frame. If both ends of a line or arrow land on one pixel, Guide rejects it.
+## Configurar o Grok
 
-## What leaves your computer
+1. Crie uma chave em [console.x.ai](https://console.x.ai). A cobrança é da xAI; este projeto não faz proxy e não embute chave nenhuma.
+2. No app: Ajustes > Modelos > **xAI**, cole a chave. Ela fica na Keychain de login, na conta `XAI_API_KEY`, no mesmo padrão dos outros provedores. O modelo padrão é `grok-4.7`. Troque o campo do modelo por qualquer id com visão que a sua chave possa chamar.
+3. No terminal:
 
-While Freefall runs, it streams your screen to the model you pick, like other screen agents. The first time, one screen says so before any frame is sent: "Freefall sends your screen, your voice and the text of the app you are using to <provider>, while it is running." You accept it once. While it is connected, the menu bar shows what goes where: "Screen → OpenAI" while it works for you, "Shared with OpenAI when you ask" while idle, and "OpenRouter (Google model)" when a router passes your request on.
+```bash
+export XAI_API_KEY="..."      # nunca faça commit disto
+freefall doctor
+freefall run --dry-run --text "open the Downloads folder" --provider xai:grok-4.7
+```
 
-| What | Whole screen (default) | Private mode (one app) |
+Não é preciso `OPENAI_API_KEY`. Quando o provedor é `xai:` ou `grok:` e você não escolheu outro verificador ou outro motor de fala, o cérebro usa:
+
+| Peça | Spec | Para onde vai |
 |---|---|---|
-| Screen frames | Every window on the display you use | That app's windows only, the rest black |
-| Voice | While you hold the talk shortcut (⌃Space by default), or always while Live is on | Same |
-| Accessibility text | The app being acted on; never password fields | That app only; never password fields |
+| Planejador | `xai:grok-4.7` (ou o modelo que você definiu) | `POST https://api.x.ai/v1/responses` |
+| Verificador de segurança | `structured:xai:<o mesmo modelo>` | a mesma API Responses, respostas em JSON |
+| Push-to-talk | `xai:grok-voice-transcribe-2.0` | `POST https://api.x.ai/v1/stt` |
 
-| Who gets it | What | How often |
-|---|---|---|
-| Your model (OpenRouter, OpenAI, Anthropic, Google, DeepSeek) | Newest frame, task, accessibility text, your notes for the app in use | Once per planning turn |
-| Live model (Google by default, or OpenAI) | Voice and screen | While Live is on: about 1 frame a second while you talk |
-| DeepSeek, if it is your model, no OpenAI key is saved and no speech model on this Mac is selected | Push-to-talk audio | Per push to talk |
-| OpenAI, if its key is saved | Push-to-talk audio, unless a speech model on this Mac is selected; the action and frame for the safety check | Per push to talk; per click or typed text |
+As capturas vão como data URL `input_image` (`detail: high`). O esforço de raciocínio padrão é `low`, para as linhas de comando caberem no orçamento de tokens do planejador; o padrão do Grok 4.7 é `high`. Troque com `FREEFALL_XAI_REASONING=medium` (também `low`, `high`, `xhigh`). Modelos cujo id contém `non-reasoning` não recebem campo de raciocínio.
 
-A local model keeps it all on your Mac. Settings > Privacy switches between the whole screen and Private mode.
+Para a voz ficar no Mac, em vez da fala da xAI:
+
+```bash
+freefall run --dry-run --voice --provider xai:grok-4.7 --stt parakeet:v3
+# ou um servidor Whisper só em 127.0.0.1:
+freefall run --dry-run --voice --provider xai:grok-4.7 --stt whisper-local --stt-language pt-BR
+```
+
+Um `--decider local` explícito (ou qualquer verificador que não seja o padrão da OpenAI) permanece como você definiu. O verificador offline também é o que roda quando falta `XAI_API_KEY`: o cérebro não chama a OpenAI no lugar.
+
+A API Responses da xAI guarda respostas novas por 30 dias e depois apaga (documentação deles, dezembro de 2026). Quadros e transcrições que você envia seguem essa política. O Freefall em si continua sem telemetria.
+
+Os outros provedores (OpenAI, Anthropic, Gemini, OpenRouter, DeepSeek, Ollama, plano ChatGPT pelo Codex CLI) funcionam como no projeto original. `grok:` é um alias de `xai:`.
 
 ## Safety
 
-Freefall acts for you and stays out of your way, and you can always stop it:
+These are the original guardrails. This fork does not turn any of them off.
 
-- **Background by default in the app.** It acts in your apps while your pointer stays put. Dry-run (plans, posts nothing) and Drive (real mouse and keyboard, its own opt-in in Settings) are one click away. The command line stays dry-run unless you pass `--live` and confirm.
-- **Asks only before what you cannot undo.** Sending a message or email, deleting, purchases and payments, and entering credentials ask first. Everything else runs without a prompt. Settings > Safety turns confirmations off entirely.
-- **Esc twice stops everything.** Press it twice within one second; held keys are released. `--live` refuses to start if it cannot listen for this.
-- **Your input wins.** In the CLI and in the app's Drive and Dry-run modes, moving the mouse or typing stops the agent. In Background mode you keep working in other apps while it acts, and Esc twice still stops it. With a gamepad, head pointer or other assistive pointer, set Settings > Safety > Pointer tolerance to Assistive: pointer drift no longer counts as taking over, while a deliberate move, a click or a key still does.
-- **Passwords stay out.** Password and secure field values are never read or sent.
-- **No telemetry.** Timing logs stay on your machine under `runs/`. Frames go only to the model providers you choose; use a local model if that is not acceptable.
-- **MCP stays local.** HTTP binds to `127.0.0.1` and requires a bearer token. Anyone with the token can use the same brain and see screen images. Share it only with trusted clients.
+- **Dry-run is the command-line default.** `freefall run` prints the commands and injects nothing until you pass `--live` and confirm.
+- **Background is the app default.** It acts inside the target app while your pointer stays put. Drive mode uses the real mouse and keyboard and stays off until you allow it in Settings.
+- **Confirmation before what you cannot undo.** Send, delete, pay, and credentials ask first. Deny rules still apply if you turn confirmations off.
+- **Esc twice, within one second, stops everything** and releases held keys. Moving the mouse or typing pauses the agent in Drive and Dry-run.
+- **Password fields are never read.**
+- **No telemetry.** Timing logs stay on the machine under `runs/`.
 
-Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
+<p align="center">
+  <img src="assets/freefall-feature-modes.png" alt="Dry-run clicks nothing. Background keeps your pointer still. Drive moves the real mouse. Esc twice stops everything." width="720">
+</p>
 
-## FAQ
+## Segurança
 
-**Do I need an API key?** Not to try it: the Demo model is scripted and runs offline, and a local model through Ollama needs no key. For real work, one OpenRouter key gives you most models; OpenAI, Anthropic and Gemini keys work directly.
+Estas são as proteções originais. Este fork não desliga nenhuma delas.
 
-**Where do my keys go?** The app keeps them in your login Keychain and passes the ones the brain needs (your model's key, the Live model's key, and OpenAI's for voice) to the brain it starts, as environment variables of that one process. A brain you start yourself, and the command line, read your environment instead. Keys are never written to files or logs, and provider errors that echo a key back are scrubbed before they are shown or logged.
+- **Dry-run é o padrão do terminal.** `freefall run` mostra os comandos e não injeta nada até você passar `--live` e confirmar.
+- **Background é o padrão do app.** Ele age dentro do app alvo enquanto o seu ponteiro fica parado. O modo Drive usa o mouse e o teclado de verdade e fica desligado até você permitir nos Ajustes.
+- **Confirmação antes do que não dá para desfazer.** Enviar, apagar, pagar e credenciais pedem confirmação. As regras de bloqueio continuam valendo se você desligar as confirmações.
+- **Esc duas vezes, em até um segundo, para tudo** e solta as teclas seguradas. Mexer no mouse ou digitar pausa o agente em Drive e Dry-run.
+- **Campos de senha nunca são lidos.**
+- **Sem telemetria.** Os logs de tempo ficam na máquina, em `runs/`.
 
-**What leaves my Mac?** Your whole screen while Freefall runs (or one app's windows in Private mode), your voice while you hold the talk shortcut (⌃Space by default) or while Live is on, and the text of the app you are using, sent to the providers you picked. See [What leaves your computer](#what-leaves-your-computer). There is no telemetry. Pick a local model if nothing should leave the machine.
+## Voice that stays on your Mac
 
-**Will it take over my mouse?** Only in Drive mode, which you have to allow in Settings. Dry-run posts nothing, and Background acts in your apps while your pointer stays put. Esc twice stops everything in every mode.
+`--stt whisper-local` (in the app: Settings > Voice > "Voice stays on this Mac") turns speech into text on a Whisper server bound to a literal loopback address (`127.0.0.1` or `::1`). Other hosts, redirects, and proxies are refused, and no key is sent. Live mode is refused while this is on, because Live streams the microphone to its model. The text of the request still goes to the planner you picked.
 
-**What does `network (cache write failed)` mean in `freefall models`?** The list is fresh, but Freefall could not save it for offline use. Check that the `catalog` folder under your configured `data_dir` is writable, then retry with `--refresh`.
+See the original project's notes if you want the whisper.cpp server command. Another port: `FREEFALL_WHISPER_LOCAL_BASE_URL=http://127.0.0.1:PORT/v1`. On-device models (`parakeet:v3`, `canary:180m-flash`, `whisper:small`, `whisper:turbo`) run inside the brain; `freefall speech-model install parakeet:v3`, then `--stt parakeet:v3`.
 
-**Do I need Xcode?** No. The Command Line Tools build and test everything.
+With an xAI planner, choosing any of these keeps the audio on the Mac. The safety checker still uses Grok, which sees the text of the request and, when a command is risky, the screen.
 
-**The app says it cannot find its brain.** Run `make app` in the Freefall folder (it records where the brain lives), then click Retry. `make doctor` explains anything else that is missing.
+## Voz que fica no Mac
 
-**Windows or Linux?** In preview. Freefall runs on macOS 14 or later, and v0.2.0 adds a Windows preview (an MSI installer, not signed yet) and a Linux preview (an AppImage for X11 and Wayland), on the [releases page](https://github.com/walidboulanouar/freefall/releases). Both still need more testing on real machines, so expect rough edges and please report what you find.
+`--stt whisper-local` (no app: Ajustes > Voz > "Voice stays on this Mac") transforma fala em texto num servidor Whisper preso a um endereço de loopback literal (`127.0.0.1` ou `::1`). Outros hosts, redirecionamentos e proxies são recusados, e nenhuma chave é enviada. O modo Live fica recusado enquanto isso está ligado, porque o Live manda o microfone para o modelo. O texto do pedido ainda vai para o planejador que você escolheu.
 
-## Roadmap
+Os comandos do servidor whisper.cpp estão nas notas do projeto original. Outra porta: `FREEFALL_WHISPER_LOCAL_BASE_URL=http://127.0.0.1:PORT/v1`. Os modelos no aparelho (`parakeet:v3`, `canary:180m-flash`, `whisper:small`, `whisper:turbo`) rodam dentro do cérebro; `freefall speech-model install parakeet:v3`, depois `--stt parakeet:v3`.
 
-- Signed and notarized app downloads, so you do not need to build the app yourself.
-- MCP server: more tools and remote brains.
-- More providers and decision backends.
-- Published latency benchmarks across models.
+Com um planejador xAI, qualquer uma dessas opções deixa o áudio no Mac. O verificador de segurança continua usando o Grok, que vê o texto do pedido e, quando um comando é arriscado, a tela.
 
-## Contributing
+## What leaves this Mac
 
-Pull requests are welcome. Tests run offline with no network and no real input. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and the rules that keep this safe to run on people's machines.
+While Freefall runs, the screen (or one app's windows in Private mode), the text of the app you are using, and your voice while you hold the talk shortcut go to the providers you picked. The menu bar names them. With **xAI** selected and voice not forced on-device, that recipient is xAI for the planner, the safety check, and push-to-talk. A saved OpenAI key is not used and is not listed.
 
-```bash
-make test                     # Python tests, then Swift tests (CI runs the same on macOS)
-```
+| Who | What | When |
+|---|---|---|
+| xAI (Grok) | Newest frame, task, accessibility text, app notes | Each planning turn, and each safety check |
+| xAI speech-to-text | Push-to-talk audio | Each time you talk, unless you picked on-device speech |
+| A local model or on-device speech | Stays on this Mac | When you pick them |
+
+## O que sai deste Mac
+
+Enquanto o Freefall roda, a tela (ou as janelas de um app no modo privado), o texto do app que você está usando e a sua voz enquanto você segura o atalho de fala vão para os provedores que você escolheu. A barra de menus diz os nomes. Com **xAI** selecionado e a voz não forçada para o aparelho, o destinatário é a xAI para o planejador, a checagem de segurança e o push-to-talk. Uma chave da OpenAI salva não é usada e não aparece na lista.
+
+| Quem | O quê | Quando |
+|---|---|---|
+| xAI (Grok) | Quadro mais recente, tarefa, texto de acessibilidade, notas do app | Cada turno de planejamento e cada checagem de segurança |
+| Transcrição da xAI | Áudio do push-to-talk | Cada vez que você fala, a menos que tenha escolhido fala no aparelho |
+| Um modelo local ou fala no aparelho | Fica neste Mac | Quando você escolhe isso |
+
+## Support
+
+If this fork is useful, you can support Matheus Carvalho:
+
+**BTC** `bc1q0qfnlnxyum9u45stzxe0a7jnhtj4j0usfkqdjw`
+
+## Apoie
+
+Se este fork for útil, você pode apoiar o Matheus Carvalho:
+
+**BTC** `bc1q0qfnlnxyum9u45stzxe0a7jnhtj4j0usfkqdjw`
+
+## Credits
+
+Freefall was created by Walid Boulanouar and the [Freefall contributors](https://github.com/walidboulanouar/freefall). This fork, including the native xAI provider, is a modification by Matheus Carvalho. The original project remains the upstream: [https://github.com/walidboulanouar/freefall](https://github.com/walidboulanouar/freefall).
+
+Thank you to everyone who designed the safety gate, the macOS app, and the provider adapters this Grok integration follows.
+
+## Créditos
+
+O Freefall foi criado por Walid Boulanouar e pelos [contribuidores do Freefall](https://github.com/walidboulanouar/freefall). Este fork, incluindo o provedor nativo da xAI, é uma modificação do Matheus Carvalho. O projeto original continua sendo o upstream: [https://github.com/walidboulanouar/freefall](https://github.com/walidboulanouar/freefall).
+
+Obrigado a quem desenhou o portão de segurança, o app de macOS e os adaptadores de provedor que esta integração com o Grok segue.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The original copyright notice is intact. Matheus Carvalho is listed for his modifications.
 
-The optional pointer lane talks to [Dexter-1 0.8B](https://huggingface.co/SteelmanLabs/Dexter-1-0.8B) by Steelman Labs, whose model and [server code](https://github.com/Steelman-Labs/dexter) are licensed under Apache 2.0. Neither is bundled; you run the server yourself.
+The optional pointer lane talks to [Dexter-1 0.8B](https://huggingface.co/SteelmanLabs/Dexter-1-0.8B) by Steelman Labs (Apache 2.0). It is not bundled.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE). O aviso de copyright original permanece. Matheus Carvalho está listado pelas modificações dele.
+
+A faixa opcional de ponteiro fala com o [Dexter-1 0.8B](https://huggingface.co/SteelmanLabs/Dexter-1-0.8B), da Steelman Labs (Apache 2.0). Ele não vem incluído.

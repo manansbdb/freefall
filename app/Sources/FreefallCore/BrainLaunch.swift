@@ -44,6 +44,8 @@ public enum BrainLaunch {
                  defaultModel: "google/gemini-3.1-flash-lite", keyHint: "One key for many models: openrouter.ai/keys"),
         Provider(name: "OpenAI", vendor: "openai", keyAccount: "OPENAI_API_KEY",
                  defaultModel: "gpt-6-luna", keyHint: "platform.openai.com/api-keys"),
+        Provider(name: "xAI", vendor: "xai", keyAccount: "XAI_API_KEY",
+                 defaultModel: "grok-4.7", keyHint: "console.x.ai"),
         Provider(name: "Anthropic", vendor: "anthropic", keyAccount: "ANTHROPIC_API_KEY",
                  defaultModel: "claude-haiku-5-5", keyHint: "console.anthropic.com/settings/keys"),
         Provider(name: "Gemini", vendor: "gemini", keyAccount: "GEMINI_API_KEY",
@@ -61,18 +63,29 @@ public enum BrainLaunch {
     /// Every Keychain account the app can store (Settings > Models > API keys).
     public static var keyAccounts: [String] { providers.compactMap(\.keyAccount) }
 
+    /// True when push-to-talk and the safety checker still use OpenAI.
+    /// An xAI planner keeps both on Grok (xAI speech-to-text and a Grok
+    /// safety check), so the app must not hand the brain an OpenAI key it
+    /// would otherwise call. A Live model that is itself OpenAI is separate
+    /// and still receives its own key.
+    public static func usesOpenAIForSafetyAndVoice(provider name: String) -> Bool {
+        provider(named: name).vendor != "xai"
+    }
+
     /// The accounts handed to the brain the app starts: the selected
-    /// provider's key, the Live model's key, and the OpenAI key, which the
-    /// brain uses for push-to-talk speech-to-text and the safety checker (it
-    /// falls back to an offline checker without one). Other saved keys stay
-    /// in the Keychain.
+    /// provider's key, the Live model's key, and — unless the planner is xAI —
+    /// the OpenAI key, which the brain uses for push-to-talk speech-to-text
+    /// and the safety checker (it falls back to an offline checker without
+    /// one). Other saved keys stay in the Keychain.
     public static func brainKeyAccounts(provider name: String, liveProvider: String) -> [String] {
         let liveVendor = liveProvider.split(separator: ":").first.map { $0.lowercased() } ?? ""
         let liveKey = ["gemini-live": "GEMINI_API_KEY", "gemini": "GEMINI_API_KEY",
                        "openai-realtime": "OPENAI_API_KEY", "realtime": "OPENAI_API_KEY",
                        "openai": "OPENAI_API_KEY"][liveVendor]
+        var seeds = [provider(named: name).keyAccount, liveKey]
+        if usesOpenAIForSafetyAndVoice(provider: name) { seeds.append("OPENAI_API_KEY") }
         var out: [String] = []
-        for a in [provider(named: name).keyAccount, liveKey, "OPENAI_API_KEY"].compactMap({ $0 }) where !out.contains(a) {
+        for a in seeds.compactMap({ $0 }) where !out.contains(a) {
             out.append(a)
         }
         return out

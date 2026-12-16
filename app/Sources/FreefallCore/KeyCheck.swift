@@ -46,6 +46,7 @@ public enum KeyCheck {
         case "Gemini": return get("https://generativelanguage.googleapis.com/v1beta/models", ["x-goog-api-key": k])
         case "OpenRouter": return get("https://openrouter.ai/api/v1/key", ["Authorization": "Bearer \(k)"])
         case "DeepSeek": return get("https://api.deepseek.com/models", ["Authorization": "Bearer \(k)"])
+        case "xAI": return get("https://api.x.ai/v1/models", ["Authorization": "Bearer \(k)"])
         default: return nil
         }
     }

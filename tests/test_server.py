@@ -577,6 +577,7 @@ def test_port_probes_do_not_log_handshake_tracebacks(monkeypatch):
         ("groq:whisper-large-v3-turbo", "Groq"),
         ("gemini:gemini-3.5-flash-lite", "Gemini"),
         ("deepseek:asr", "DeepSeek"),
+        ("xai:grok-voice-transcribe-2.0", "xAI"),
     ],
 )
 def test_missing_speech_key_names_the_configured_vendor(monkeypatch, stt, label):

@@ -531,7 +531,8 @@ final class AppState: ObservableObject {
 
     /// Keychain accounts handed to the brain we start, as environment variables
     /// of that process only: the selected provider's, the Live model's, and
-    /// OpenAI's (speech-to-text, safety checker). Read only for our own brain.
+    /// OpenAI's for speech-to-text and the safety checker (not when the planner
+    /// is xAI; those stay on Grok). Read only for our own brain.
     var keyAccountsForBrain: [String] {
         BrainLaunch.brainKeyAccounts(provider: provider, liveProvider: LiveProviders.forApp(liveProvider))
     }
